@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F5F8;
+    --surface: #FFFFFF;
+    --ink: #1A1D23;
+    --ink-2: #4B5260;
+    --ink-3: #7A8291;
+    --rule: #DDE1E8;
+    --pass: #1E7A4C;
+    --pass-soft: #E3F2EA;
+    --fail: #C0352B;
+    --fail-soft: #FBE7E5;
+    --skip: #9097A3;
+    --skip-soft: #ECEEF2;
+    --link: #2346C4;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Schibsted Grotesk", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); }
+  .tc-time, .dur, .score, .tc-id, .wave-label small { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(243,245,248,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .topbar-inner {
+    max-width: 1120px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; gap: 32px; height: 56px;
+  }
+  .brand { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .topbar nav { display: flex; gap: 4px; overflow-x: auto; }
+  .topbar nav a {
+    color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500;
+    padding: 6px 10px; border-radius: var(--radius); white-space: nowrap;
+  }
+  .topbar nav a:hover { background: var(--surface); color: var(--ink); }
+  .mock-flag {
+    margin-left: auto; font-size: 13px; color: var(--ink-3); white-space: nowrap;
+  }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* Hero */
+  .hero { padding: 48px 0 40px; }
+  .hero h1 {
+    font-size: clamp(34px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.025em;
+    font-weight: 800; margin: 0 0 12px; max-width: 18ch;
+  }
+  .hero .lede { color: var(--ink-2); font-size: 18px; margin: 0 0 28px; max-width: 62ch; }
+  .meta {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 4px 24px; margin: 0 0 36px; padding: 0;
+  }
+  .meta div { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .meta dt { font-size: 13px; color: var(--ink-3); }
+  .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+
+  /* Waveform run strip */
+  .strip {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+    padding: 28px 28px 18px;
+  }
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .strip-head h2 { font-size: 17px; margin: 0; font-weight: 700; }
+  .legend { display: flex; gap: 18px; font-size: 14px; color: var(--ink-2); }
+  .legend span::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+    margin-right: 6px; vertical-align: -1px; background: var(--c);
+  }
+  .wave { display: flex; gap: 22px; align-items: flex-start; }
+  .wave-group { flex: var(--n) 1 0; min-width: 0; }
+  .bars { display: flex; gap: 5px; align-items: flex-end; height: 132px; border-bottom: 2px solid var(--ink); }
+  .bar {
+    flex: 1; min-width: 6px; height: var(--h);
+    background: var(--c); border: 0; padding: 0; cursor: pointer;
+    border-radius: 3px 3px 0 0;
+    transform-origin: bottom;
+    animation: rise .55s cubic-bezier(.2,.8,.2,1) both;
+    animation-delay: calc(var(--i) * 35ms);
+  }
+  .bar:hover, .bar:focus-visible { filter: brightness(.85); }
+  .bar.skip { background: repeating-linear-gradient(135deg, var(--skip) 0 3px, #C3C8D0 3px 6px); }
+  @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .wave-label { margin-top: 10px; font-size: 14px; font-weight: 600; }
+  .wave-label small { display: block; font-weight: 400; color: var(--ink-3); font-size: 13px; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 20;
+    background: var(--ink); color: #fff; font-size: 13px; line-height: 1.4;
+    padding: 8px 10px; border-radius: var(--radius); max-width: 260px;
+    opacity: 0; transition: opacity .12s;
+  }
+  .tip b { display: block; }
+
+  /* Sections */
+  section.block { padding-top: 64px; }
+  section.block > h2 {
+    font-size: 28px; letter-spacing: -0.015em; margin: 0 0 6px; font-weight: 750;
+  }
+  section.block > .sub { color: var(--ink-2); margin: 0 0 24px; max-width: 64ch; }
+
+  /* Features list */
+  .features { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .features li {
+    display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 80px;
+    gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule);
+  }
+  .features h3 { margin: 0; font-size: 17px; }
+  .features p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .mini { display: flex; gap: 3px; height: 10px; }
+  .mini i { flex: 1; border-radius: 2px; background: var(--c); }
+  .score { font-weight: 700; }
+  .score.bad { color: var(--fail); }
+  .dur { color: var(--ink-3); font-size: 14px; text-align: right; }
+
+  /* Test case table */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .chip {
+    font: inherit; font-size: 14px; font-weight: 500;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filters select {
+    font: inherit; font-size: 14px; margin-left: auto;
+    border: 1px solid var(--rule); background: var(--surface); padding: 6px 10px; border-radius: var(--radius);
+  }
+  .tc { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .tc th {
+    text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-3);
+    padding: 12px 16px; border-bottom: 1px solid var(--rule); background: #FAFBFC;
+  }
+  .tc td { padding: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .tc tr:last-child td { border-bottom: 0; }
+  .row-btn {
+    all: unset; box-sizing: border-box; display: grid; width: 100%; cursor: pointer;
+    grid-template-columns: 110px minmax(0,1fr) 150px 96px 72px 20px;
+    gap: 16px; align-items: center; padding: 14px 16px;
+  }
+  .row-btn:hover { background: #F7F8FA; }
+  .row-btn:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .tc-id { font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  .tc-title { font-weight: 500; }
+  .tc-feat { font-size: 14px; color: var(--ink-2); }
+  .tc-time { font-size: 14px; color: var(--ink-3); text-align: right; }
+  .status {
+    justify-self: start; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+  }
+  .status.pass { color: var(--pass); background: var(--pass-soft); }
+  .status.fail { color: var(--fail); background: var(--fail-soft); }
+  .status.skip { color: #5B626E; background: var(--skip-soft); }
+  .chev { width: 20px; height: 20px; transition: transform .2s; color: var(--ink-3); }
+  .row-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .detail {
+    display: none; padding: 4px 16px 24px 142px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px;
+  }
+  .detail.open { display: grid; }
+  .detail h4 { font-size: 13px; color: var(--ink-3); font-weight: 600; margin: 0 0 6px; }
+  .detail ol { margin: 0 0 16px; padding-left: 20px; }
+  .detail ol li { margin-bottom: 2px; }
+  .detail p { margin: 0 0 16px; }
+  .detail .actual.fail { color: var(--fail); }
+  .shot {
+    aspect-ratio: 16/10; border: 1px solid var(--rule); border-radius: var(--radius);
+    background: #20232A; color: #9AA1AD; font-size: 13px; position: relative; overflow: hidden;
+  }
+  .shot .fake-ui { position: absolute; inset: 0; padding: 12px; display: grid; gap: 8px; align-content: start; }
+  .shot .fake-ui i { display: block; height: 8px; border-radius: 2px; background: #3A3F49; }
+  .shot .fake-ui i.hl { outline: 2px solid var(--fail); outline-offset: 3px; background: #4A505C; }
+  .shot figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: rgba(0,0,0,.55); color: #E6E8EC; }
+  .attach { font-size: 14px; display: flex; gap: 16px; margin-top: 10px; }
+
+  /* Test plan */
+  .plan { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+  .plan-toc { position: sticky; top: 80px; align-self: start; list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
+  .plan-toc a { display: block; padding: 5px 14px; color: var(--ink-2); text-decoration: none; font-size: 14px; margin-left: -2px; border-left: 2px solid transparent; }
+  .plan-toc a:hover { color: var(--ink); border-left-color: var(--ink); }
+  .plan-body { max-width: 70ch; }
+  .plan-body h3 { font-size: 20px; margin: 36px 0 8px; letter-spacing: -0.01em; }
+  .plan-body h3:first-child { margin-top: 0; }
+  .plan-body p, .plan-body li { color: #2E333C; }
+  .plan-body ul { padding-left: 20px; }
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .scope h4 { margin: 0 0 4px; font-size: 15px; }
+  .scope ul { margin: 0; }
+  .grid-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+  .grid-table th, .grid-table td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .grid-table th { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+  .lvl { font-weight: 600; }
+  .lvl.hi { color: var(--fail); }
+  .lvl.md { color: #A15C00; }
+
+  footer { max-width: 1120px; margin: 0 auto; padding: 24px; color: var(--ink-3); font-size: 14px; border-top: 1px solid var(--rule); }
+
+  @media (max-width: 820px) {
+    .features li { grid-template-columns: 1fr 70px; }
+    .features .mini { grid-column: 1 / -1; order: 3; }
+    .features .dur { display: none; }
+    .row-btn { grid-template-columns: minmax(0,1fr) auto 20px; grid-template-areas: "id status chev" "title title title"; row-gap: 4px; }
+    .tc-id { grid-area: id; } .status { grid-area: status; } .chev { grid-area: chev; } .tc-title { grid-area: title; }
+    .tc-feat, .tc-time { display: none; }
+    .tc thead { display: none; }
+    .detail { padding-left: 16px; grid-template-columns: 1fr; }
+    .plan { grid-template-columns: 1fr; }
+    .plan-toc { display: none; }
+    .scope { grid-template-columns: 1fr; }
+    .wave { gap: 10px; }
+    .strip { padding: 20px 16px 14px; }
+    .bars { gap: 3px; height: 110px; }
+    .wave-group { flex: 1 1 0; }
+    .wave-label { font-size: 12px; line-height: 1.3; }
+    .wave-label small { display: none; }
+    .mock-flag { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+
+  .plan-body code, .hint-cmd { font-size: 13px; background: #E9ECF1; padding: 1px 5px; border-radius: 4px; }
+  .shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  .state-note { display: inline-block; margin-left: 8px; font-size: 14px; font-weight: 600; color: var(--warn, #A15C00); }
+  .empty-row { padding: 24px 16px; color: var(--ink-3); }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">YT Music Autotest</div>
+    <nav aria-label="Bagian laporan">
+      <a href="#ringkasan">Ringkasan</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#testcase">Test case</a>
+      <a href="#testplan">Test plan</a>
+    </nav>
+    <span class="mock-flag">Laporan run #{{N}}</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="ringkasan">
+    <h1>{{HEADLINE}}</h1>
+    <p class="lede">{{LEDE}}</p>
+    <dl class="meta">{{META}}</dl>
+
+    <div class="strip">
+      <div class="strip-head">
+        <h2>Setiap batang satu tes. Tinggi batang menunjukkan durasi.</h2>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="wave" id="wave"></div>
+    </div>
+  </section>
+
+  <section class="block" id="fitur">
+    <h2>Hasil per fitur</h2>
+    <p class="sub">Fitur yang diuji pada run ini, diurutkan sesuai alur pengguna: mencari, memutar, menjelajah, menyimpan, lalu menyusun playlist.</p>
+    <ul class="features" id="features"></ul>
+  </section>
+
+  <section class="block" id="testcase">
+    <h2>Test case</h2>
+    <p class="sub">Klik baris untuk melihat prasyarat, langkah, hasil yang diharapkan, dan hasil sebenarnya. Tes yang gagal menyertakan screenshot dan trace.</p>
+    <div class="filters" role="group" aria-label="Saring test case">
+      <button class="chip" data-f="all" aria-pressed="true" id="chipAll"></button>
+      <button class="chip" data-f="fail" aria-pressed="false" id="chipFail"></button>
+      <button class="chip" data-f="skip" aria-pressed="false" id="chipSkip"></button>
+      <select id="featSel" aria-label="Pilih fitur"><option value="">Semua fitur</option></select>
+    </div>
+    <table class="tc">
+      <thead><tr><th>
+        <div class="row-btn" style="cursor:default;padding:0;">
+          <span>ID</span><span>Skenario</span><span>Fitur</span><span>Status</span><span style="text-align:right">Durasi</span><span></span>
+        </div>
+      </th></tr></thead>
+      <tbody id="tcBody"></tbody>
+    </table>
+  </section>
+
+  <section class="block" id="testplan">
+    <h2>Test plan</h2>
+    <p class="sub">Dokumen perencanaan pengujian end-to-end untuk YouTube Music versi web.</p>
+    <div class="plan">
+      <ul class="plan-toc" id="planToc"></ul>
+      <div class="plan-body" id="planBody"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Dibuat otomatis oleh YT Music Autotest pada {{GENERATED}}.</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>window.REPORT = /*__DATA__*/null;</script>
+<script>
+(() => {
+const R = window.REPORT;
+const FEATURES = R.features.filter(f => R.cases.some(c => c.feature === f.key && R.results.some(r => r.id === c.id)));
+const TESTS = R.results.map(r => ({ ...R.cases.find(c => c.id === r.id), ...r, sec: r.durationMs / 1000 }));
+
+const color = s => s === "pass" ? "var(--pass)" : s === "fail" ? "var(--fail)" : "var(--skip)";
+const label = s => ({ pass: "Lulus", fail: "Gagal", skip: "Dilewati" })[s];
+const fmt = sec => sec === 0 ? "0 d" : sec.toFixed(1).replace(".", ",") + " d";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" })[c]);
+const count = s => TESTS.filter(t => t.status === s).length;
+
+document.getElementById("legend").innerHTML =
+  `<span style="--c: var(--pass)">Lulus ${count("pass")}</span><span style="--c: var(--fail)">Gagal ${count("fail")}</span><span style="--c: var(--skip)">Dilewati ${count("skip")}</span>`;
+document.getElementById("chipAll").textContent = `Semua ${TESTS.length}`;
+document.getElementById("chipFail").textContent = `Gagal ${count("fail")}`;
+document.getElementById("chipSkip").textContent = `Dilewati ${count("skip")}`;
+
+/* Waveform */
+const wave = document.getElementById("wave");
+const maxSec = Math.max(1, ...TESTS.map(t => t.sec));
+let idx = 0;
+FEATURES.forEach(f => {
+  const ts = TESTS.filter(t => t.feature === f.key);
+  const g = document.createElement("div");
+  g.className = "wave-group"; g.style.setProperty("--n", ts.length);
+  const bars = ts.map(t => {
+    const h = t.status === "skip" ? 14 : Math.max(16, Math.sqrt(t.sec / maxSec) * 100);
+    return `<button class="bar ${t.status}" style="--h:${h}%;--c:${color(t.status)};--i:${idx++}"
+      data-id="${t.id}" aria-label="${t.id} ${esc(t.title)}, ${label(t.status)}, ${fmt(t.sec)}"></button>`;
+  }).join("");
+  const pass = ts.filter(t => t.status === "pass").length;
+  g.innerHTML = `<div class="bars">${bars}</div><div class="wave-label">${esc(f.name)}<small>${pass} dari ${ts.length} lulus</small></div>`;
+  wave.appendChild(g);
+});
+const tip = document.getElementById("tip");
+wave.addEventListener("pointermove", e => {
+  const b = e.target.closest(".bar");
+  if (!b) { tip.style.opacity = 0; return; }
+  const t = TESTS.find(x => x.id === b.dataset.id);
+  tip.innerHTML = `<b>${t.id}, ${label(t.status)}</b>${esc(t.title)}<br>${fmt(t.sec)}`;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px";
+  tip.style.top = (e.clientY + 14) + "px";
+  tip.style.opacity = 1;
+});
+wave.addEventListener("pointerleave", () => tip.style.opacity = 0);
+wave.addEventListener("click", e => {
+  const b = e.target.closest(".bar"); if (!b) return;
+  setFilter("all"); document.getElementById("featSel").value = ""; applyFilter();
+  openRow(b.dataset.id, true);
+});
+
+/* Features */
+const fl = document.getElementById("features");
+FEATURES.forEach(f => {
+  const ts = TESTS.filter(t => t.feature === f.key);
+  const pass = ts.filter(t => t.status === "pass").length;
+  const sec = ts.reduce((a, t) => a + t.sec, 0);
+  const li = document.createElement("li");
+  li.innerHTML = `<div><h3>${esc(f.name)}</h3><p>${esc(f.desc)}</p></div>
+    <div class="mini" aria-hidden="true">${ts.map(t => `<i style="--c:${color(t.status)}"></i>`).join("")}</div>
+    <div class="score ${pass < ts.length ? "bad" : ""}">${pass}/${ts.length} lulus</div>
+    <div class="dur">${fmt(sec)}</div>`;
+  fl.appendChild(li);
+  document.getElementById("featSel").insertAdjacentHTML("beforeend", `<option value="${f.key}">${esc(f.name)}</option>`);
+});
+
+/* Table */
+const body = document.getElementById("tcBody");
+const chevron = `<svg class="chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+TESTS.forEach(t => {
+  const fname = R.features.find(f => f.key === t.feature).name;
+  let side = "<div></div>";
+  if (t.screenshot || t.trace) {
+    side = `<div>
+      ${t.screenshot ? `<h4>Screenshot saat gagal</h4>
+      <figure class="shot" style="margin:0"><a href="${esc(t.screenshot)}" target="_blank"><img src="${esc(t.screenshot)}" alt="Screenshot ${t.id} saat gagal"></a>
+        <figcaption>${t.id}</figcaption></figure>` : ""}
+      <div class="attach">${t.screenshot ? `<a href="${esc(t.screenshot)}" target="_blank">Buka screenshot</a>` : ""}</div>
+      ${t.trace ? `<p style="font-size:13px;color:var(--ink-3);margin-top:8px">Trace tersimpan di komputer penguji dan tidak ikut di laporan karena memuat cookie login. Buka dengan <code class="hint-cmd">npx playwright show-trace ${esc(t.trace)}</code></p>` : ""}
+    </div>`;
+  }
+  const tr = document.createElement("tr");
+  tr.dataset.status = t.status; tr.dataset.f = t.feature; tr.id = "row-" + t.id;
+  tr.innerHTML = `<td>
+    <button class="row-btn" aria-expanded="false" aria-controls="d-${t.id}">
+      <span class="tc-id">${t.id}</span>
+      <span class="tc-title">${esc(t.title)}</span>
+      <span class="tc-feat">${esc(fname)}</span>
+      <span class="status ${t.status}">${label(t.status)}</span>
+      <span class="tc-time">${fmt(t.sec)}</span>
+      ${chevron}
+    </button>
+    <div class="detail" id="d-${t.id}">
+      <div>
+        <h4>Prasyarat</h4><p>${esc(t.precondition)}</p>
+        <h4>Langkah</h4><ol>${(t.steps || []).map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+        <h4>Hasil yang diharapkan</h4><p>${esc(t.expected)}</p>
+        <h4>Hasil sebenarnya</h4><p class="actual ${t.status}">${esc(t.actual)}</p>
+      </div>${side}
+    </div></td>`;
+  body.appendChild(tr);
+});
+if (!TESTS.length) body.innerHTML = `<tr><td class="empty-row">Tidak ada tes yang dijalankan pada run ini.</td></tr>`;
+
+function openRow(id, scroll) {
+  const tr = document.getElementById("row-" + id); if (!tr) return;
+  const btn = tr.querySelector(".row-btn"), d = tr.querySelector(".detail");
+  btn.setAttribute("aria-expanded", "true"); d.classList.add("open");
+  if (scroll) { tr.scrollIntoView({ block: "start" }); btn.focus({ preventScroll: true }); }
+}
+body.addEventListener("click", e => {
+  const btn = e.target.closest(".row-btn"); if (!btn) return;
+  const open = btn.getAttribute("aria-expanded") === "true";
+  btn.setAttribute("aria-expanded", String(!open));
+  btn.nextElementSibling.classList.toggle("open", !open);
+});
+let fStatus = "all";
+function setFilter(v) {
+  fStatus = v;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.f === v)));
+}
+function applyFilter() {
+  const feat = document.getElementById("featSel").value;
+  body.querySelectorAll("tr").forEach(tr => {
+    tr.hidden = !((fStatus === "all" || tr.dataset.status === fStatus) && (!feat || tr.dataset.f === feat));
+  });
+}
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { setFilter(c.dataset.f); applyFilter(); }));
+document.getElementById("featSel").addEventListener("change", applyFilter);
+TESTS.filter(t => t.status === "fail").slice(0, 1).forEach(t => openRow(t.id, false));
+
+/* Test plan */
+const toc = document.getElementById("planToc"), pb = document.getElementById("planBody");
+const lvl = v => v === "Tinggi" ? "lvl hi" : v === "Sedang" ? "lvl md" : "lvl";
+R.plan.sections.forEach(s => {
+  toc.insertAdjacentHTML("beforeend", `<li><a href="#tp-${s.id}">${esc(s.title)}</a></li>`);
+  let h = `<h3 id="tp-${s.id}">${esc(s.title)}</h3>`;
+  for (const b of s.blocks) {
+    if (b.p) h += `<p>${esc(b.p)}</p>`;
+    if (b.list) h += `<ul>${b.list.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+    if (b.columns) h += `<div class="scope">${b.columns.map(c => `<div><h4>${esc(c.title)}</h4><ul>${c.items.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>`;
+    if (b.table) h += `<table class="grid-table"><tr>${b.table.head.map(x => `<th>${esc(x)}</th>`).join("")}</tr>${
+      b.table.rows.map(r => `<tr>${r.map((x, i) => `<td>${b.table.head[i] === "Dampak" ? `<span class="${lvl(x)}">${esc(x)}</span>` : esc(x)}</td>`).join("")}</tr>`).join("")}</table>`;
+  }
+  pb.insertAdjacentHTML("beforeend", h);
+});
+})();
+</script>
+</body>
+</html>

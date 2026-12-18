@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan Automation Test YouTube Music (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F5F8;
+    --surface: #FFFFFF;
+    --ink: #1A1D23;
+    --ink-2: #4B5260;
+    --ink-3: #7A8291;
+    --rule: #DDE1E8;
+    --pass: #1E7A4C;
+    --pass-soft: #E3F2EA;
+    --fail: #C0352B;
+    --fail-soft: #FBE7E5;
+    --skip: #9097A3;
+    --skip-soft: #ECEEF2;
+    --link: #2346C4;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Schibsted Grotesk", system-ui, sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--link); }
+  .tc-time, .dur, .score, .tc-id, .wave-label small { font-variant-numeric: tabular-nums; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+
+  /* Top bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(243,245,248,.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--rule);
+  }
+  .topbar-inner {
+    max-width: 1120px; margin: 0 auto; padding: 0 24px;
+    display: flex; align-items: center; gap: 32px; height: 56px;
+  }
+  .brand { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .topbar nav { display: flex; gap: 4px; overflow-x: auto; }
+  .topbar nav a {
+    color: var(--ink-2); text-decoration: none; font-size: 14px; font-weight: 500;
+    padding: 6px 10px; border-radius: var(--radius); white-space: nowrap;
+  }
+  .topbar nav a:hover { background: var(--surface); color: var(--ink); }
+  .mock-flag {
+    margin-left: auto; font-size: 13px; color: var(--ink-3); white-space: nowrap;
+  }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 0 24px 96px; }
+
+  /* Hero */
+  .hero { padding: 48px 0 40px; }
+  .hero h1 {
+    font-size: clamp(34px, 5vw, 56px); line-height: 1.05; letter-spacing: -0.025em;
+    font-weight: 800; margin: 0 0 12px; max-width: 18ch;
+  }
+  .hero .lede { color: var(--ink-2); font-size: 18px; margin: 0 0 28px; max-width: 62ch; }
+  .meta {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 4px 24px; margin: 0 0 36px; padding: 0;
+  }
+  .meta div { padding: 10px 0; border-top: 1px solid var(--rule); }
+  .meta dt { font-size: 13px; color: var(--ink-3); }
+  .meta dd { margin: 0; font-weight: 600; font-size: 15px; }
+
+  /* Waveform run strip */
+  .strip {
+    background: var(--surface); border: 1px solid var(--rule); border-radius: 10px;
+    padding: 28px 28px 18px;
+  }
+  .strip-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+  .strip-head h2 { font-size: 17px; margin: 0; font-weight: 700; }
+  .legend { display: flex; gap: 18px; font-size: 14px; color: var(--ink-2); }
+  .legend span::before {
+    content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px;
+    margin-right: 6px; vertical-align: -1px; background: var(--c);
+  }
+  .wave { display: flex; gap: 22px; align-items: flex-start; }
+  .wave-group { flex: var(--n) 1 0; min-width: 0; }
+  .bars { display: flex; gap: 5px; align-items: flex-end; height: 132px; border-bottom: 2px solid var(--ink); }
+  .bar {
+    flex: 1; min-width: 6px; height: var(--h);
+    background: var(--c); border: 0; padding: 0; cursor: pointer;
+    border-radius: 3px 3px 0 0;
+    transform-origin: bottom;
+    animation: rise .55s cubic-bezier(.2,.8,.2,1) both;
+    animation-delay: calc(var(--i) * 35ms);
+  }
+  .bar:hover, .bar:focus-visible { filter: brightness(.85); }
+  .bar.skip { background: repeating-linear-gradient(135deg, var(--skip) 0 3px, #C3C8D0 3px 6px); }
+  @keyframes rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+  .wave-label { margin-top: 10px; font-size: 14px; font-weight: 600; }
+  .wave-label small { display: block; font-weight: 400; color: var(--ink-3); font-size: 13px; }
+  .tip {
+    position: fixed; pointer-events: none; z-index: 20;
+    background: var(--ink); color: #fff; font-size: 13px; line-height: 1.4;
+    padding: 8px 10px; border-radius: var(--radius); max-width: 260px;
+    opacity: 0; transition: opacity .12s;
+  }
+  .tip b { display: block; }
+
+  /* Sections */
+  section.block { padding-top: 64px; }
+  section.block > h2 {
+    font-size: 28px; letter-spacing: -0.015em; margin: 0 0 6px; font-weight: 750;
+  }
+  section.block > .sub { color: var(--ink-2); margin: 0 0 24px; max-width: 64ch; }
+
+  /* Features list */
+  .features { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+  .features li {
+    display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.6fr) 110px 80px;
+    gap: 24px; align-items: center; padding: 18px 0; border-bottom: 1px solid var(--rule);
+  }
+  .features h3 { margin: 0; font-size: 17px; }
+  .features p { margin: 2px 0 0; color: var(--ink-2); font-size: 14px; }
+  .mini { display: flex; gap: 3px; height: 10px; }
+  .mini i { flex: 1; border-radius: 2px; background: var(--c); }
+  .score { font-weight: 700; }
+  .score.bad { color: var(--fail); }
+  .dur { color: var(--ink-3); font-size: 14px; text-align: right; }
+
+  /* Test case table */
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; align-items: center; }
+  .chip {
+    font: inherit; font-size: 14px; font-weight: 500;
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+    padding: 6px 12px; border-radius: 999px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filters select {
+    font: inherit; font-size: 14px; margin-left: auto;
+    border: 1px solid var(--rule); background: var(--surface); padding: 6px 10px; border-radius: var(--radius);
+  }
+  .tc { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  .tc th {
+    text-align: left; font-size: 13px; font-weight: 600; color: var(--ink-3);
+    padding: 12px 16px; border-bottom: 1px solid var(--rule); background: #FAFBFC;
+  }
+  .tc td { padding: 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .tc tr:last-child td { border-bottom: 0; }
+  .row-btn {
+    all: unset; box-sizing: border-box; display: grid; width: 100%; cursor: pointer;
+    grid-template-columns: 110px minmax(0,1fr) 150px 96px 72px 20px;
+    gap: 16px; align-items: center; padding: 14px 16px;
+  }
+  .row-btn:hover { background: #F7F8FA; }
+  .row-btn:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
+  .tc-id { font-weight: 600; font-size: 14px; color: var(--ink-2); }
+  .tc-title { font-weight: 500; }
+  .tc-feat { font-size: 14px; color: var(--ink-2); }
+  .tc-time { font-size: 14px; color: var(--ink-3); text-align: right; }
+  .status {
+    justify-self: start; font-size: 13px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+  }
+  .status.pass { color: var(--pass); background: var(--pass-soft); }
+  .status.fail { color: var(--fail); background: var(--fail-soft); }
+  .status.skip { color: #5B626E; background: var(--skip-soft); }
+  .chev { width: 20px; height: 20px; transition: transform .2s; color: var(--ink-3); }
+  .row-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .detail {
+    display: none; padding: 4px 16px 24px 142px;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 32px;
+  }
+  .detail.open { display: grid; }
+  .detail h4 { font-size: 13px; color: var(--ink-3); font-weight: 600; margin: 0 0 6px; }
+  .detail ol { margin: 0 0 16px; padding-left: 20px; }
+  .detail ol li { margin-bottom: 2px; }
+  .detail p { margin: 0 0 16px; }
+  .detail .actual.fail { color: var(--fail); }
+  .shot {
+    aspect-ratio: 16/10; border: 1px solid var(--rule); border-radius: var(--radius);
+    background: #20232A; color: #9AA1AD; font-size: 13px; position: relative; overflow: hidden;
+  }
+  .shot .fake-ui { position: absolute; inset: 0; padding: 12px; display: grid; gap: 8px; align-content: start; }
+  .shot .fake-ui i { display: block; height: 8px; border-radius: 2px; background: #3A3F49; }
+  .shot .fake-ui i.hl { outline: 2px solid var(--fail); outline-offset: 3px; background: #4A505C; }
+  .shot figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 8px 12px; background: rgba(0,0,0,.55); color: #E6E8EC; }
+  .attach { font-size: 14px; display: flex; gap: 16px; margin-top: 10px; }
+
+  /* Test plan */
+  .plan { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; }
+  .plan-toc { position: sticky; top: 80px; align-self: start; list-style: none; margin: 0; padding: 0; border-left: 2px solid var(--rule); }
+  .plan-toc a { display: block; padding: 5px 14px; color: var(--ink-2); text-decoration: none; font-size: 14px; margin-left: -2px; border-left: 2px solid transparent; }
+  .plan-toc a:hover { color: var(--ink); border-left-color: var(--ink); }
+  .plan-body { max-width: 70ch; }
+  .plan-body h3 { font-size: 20px; margin: 36px 0 8px; letter-spacing: -0.01em; }
+  .plan-body h3:first-child { margin-top: 0; }
+  .plan-body p, .plan-body li { color: #2E333C; }
+  .plan-body ul { padding-left: 20px; }
+  .scope { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .scope h4 { margin: 0 0 4px; font-size: 15px; }
+  .scope ul { margin: 0; }
+  .grid-table { width: 100%; border-collapse: collapse; font-size: 15px; margin-top: 8px; }
+  .grid-table th, .grid-table td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .grid-table th { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+  .lvl { font-weight: 600; }
+  .lvl.hi { color: var(--fail); }
+  .lvl.md { color: #A15C00; }
+
+  footer { max-width: 1120px; margin: 0 auto; padding: 24px; color: var(--ink-3); font-size: 14px; border-top: 1px solid var(--rule); }
+
+  @media (max-width: 820px) {
+    .features li { grid-template-columns: 1fr 70px; }
+    .features .mini { grid-column: 1 / -1; order: 3; }
+    .features .dur { display: none; }
+    .row-btn { grid-template-columns: minmax(0,1fr) auto 20px; grid-template-areas: "id status chev" "title title title"; row-gap: 4px; }
+    .tc-id { grid-area: id; } .status { grid-area: status; } .chev { grid-area: chev; } .tc-title { grid-area: title; }
+    .tc-feat, .tc-time { display: none; }
+    .tc thead { display: none; }
+    .detail { padding-left: 16px; grid-template-columns: 1fr; }
+    .plan { grid-template-columns: 1fr; }
+    .plan-toc { display: none; }
+    .scope { grid-template-columns: 1fr; }
+    .wave { gap: 10px; }
+    .strip { padding: 20px 16px 14px; }
+    .bars { gap: 3px; height: 110px; }
+    .wave-group { flex: 1 1 0; }
+    .wave-label { font-size: 12px; line-height: 1.3; }
+    .wave-label small { display: none; }
+    .mock-flag { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bar { animation: none; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">YT Music Autotest</div>
+    <nav aria-label="Bagian laporan">
+      <a href="#ringkasan">Ringkasan</a>
+      <a href="#fitur">Fitur</a>
+      <a href="#testcase">Test case</a>
+      <a href="#testplan">Test plan</a>
+    </nav>
+    <span class="mock-flag">Mockup, data contoh</span>
+  </div>
+</header>
+
+<main>
+  <section class="hero" id="ringkasan">
+    <h1>18 dari 20 tes lulus</h1>
+    <p class="lede">Satu tes gagal di Like &amp; Library: lagu yang di-like tidak muncul di Liked music dalam 10 detik. Satu tes dilewati karena bergantung pada tes yang gagal itu.</p>
+
+    <dl class="meta">
+      <div><dt>Run</dt><dd>#7</dd></div>
+      <div><dt>Waktu</dt><dd>17 Des 2026, 14.32</dd></div>
+      <div><dt>Durasi total</dt><dd>3 m 41 d</dd></div>
+      <div><dt>Browser</dt><dd>Chrome 143</dd></div>
+      <div><dt>Sesi</dt><dd>Login manual, tersimpan</dd></div>
+      <div><dt>Target</dt><dd>music.youtube.com</dd></div>
+    </dl>
+
+    <div class="strip">
+      <div class="strip-head">
+        <h2>Setiap batang satu tes. Tinggi batang menunjukkan durasi.</h2>
+        <div class="legend">
+          <span style="--c: var(--pass)">Lulus 18</span>
+          <span style="--c: var(--fail)">Gagal 1</span>
+          <span style="--c: var(--skip)">Dilewati 1</span>
+        </div>
+      </div>
+      <div class="wave" id="wave"></div>
+    </div>
+  </section>
+
+  <section class="block" id="fitur">
+    <h2>Hasil per fitur</h2>
+    <p class="sub">Lima fitur utama yang diuji, diurutkan sesuai alur pengguna: mencari, memutar, menjelajah, menyimpan, lalu menyusun playlist.</p>
+    <ul class="features" id="features"></ul>
+  </section>
+
+  <section class="block" id="testcase">
+    <h2>Test case</h2>
+    <p class="sub">Klik baris untuk melihat langkah, hasil yang diharapkan, dan hasil sebenarnya. Tes yang gagal menyertakan screenshot dan trace.</p>
+    <div class="filters" role="group" aria-label="Saring test case">
+      <button class="chip" data-f="all" aria-pressed="true">Semua 20</button>
+      <button class="chip" data-f="fail" aria-pressed="false">Gagal 1</button>
+      <button class="chip" data-f="skip" aria-pressed="false">Dilewati 1</button>
+      <select id="featSel" aria-label="Pilih fitur">
+        <option value="">Semua fitur</option>
+      </select>
+    </div>
+    <table class="tc">
+      <thead><tr><th>
+        <div class="row-btn" style="cursor:default;padding:0;">
+          <span>ID</span><span>Skenario</span><span>Fitur</span><span>Status</span><span style="text-align:right">Durasi</span><span></span>
+        </div>
+      </th></tr></thead>
+      <tbody id="tcBody"></tbody>
+    </table>
+  </section>
+
+  <section class="block" id="testplan">
+    <h2>Test plan</h2>
+    <p class="sub">Dokumen perencanaan pengujian end-to-end untuk YouTube Music versi web.</p>
+    <div class="plan">
+      <ul class="plan-toc">
+        <li><a href="#tp-tujuan">Tujuan</a></li>
+        <li><a href="#tp-lingkup">Ruang lingkup</a></li>
+        <li><a href="#tp-strategi">Strategi</a></li>
+        <li><a href="#tp-lingkungan">Lingkungan</a></li>
+        <li><a href="#tp-kriteria">Kriteria masuk &amp; keluar</a></li>
+        <li><a href="#tp-risiko">Risiko</a></li>
+      </ul>
+      <div class="plan-body">
+        <h3 id="tp-tujuan">Tujuan</h3>
+        <p>Memastikan lima fitur utama YouTube Music web berjalan sesuai harapan dari sisi pengguna yang sudah login, dengan pengujian otomatis yang bisa diulang kapan saja dengan hasil yang sama.</p>
+
+        <h3 id="tp-lingkup">Ruang lingkup</h3>
+        <div class="scope">
+          <div>
+            <h4>Diuji</h4>
+            <ul>
+              <li>Search: pencarian, saran, filter</li>
+              <li>Playback: putar, pause, next, previous, seek</li>
+              <li>Explore: New releases, Charts, Moods &amp; genres</li>
+              <li>Like &amp; Library: like, Liked music, unlike</li>
+              <li>Playlist: buat, tambah lagu, ganti nama, hapus</li>
+            </ul>
+          </div>
+          <div>
+            <h4>Tidak diuji</h4>
+            <ul>
+              <li>Login Google, karena Google memblokir login dari browser otomatis. Login dilakukan manual sekali sebelum pengujian.</li>
+              <li>Iklan, kualitas audio, dan performa</li>
+              <li>Aplikasi mobile dan YouTube Music Premium</li>
+            </ul>
+          </div>
+        </div>
+
+        <h3 id="tp-strategi">Strategi</h3>
+        <p>Pengujian black-box end-to-end melalui antarmuka web memakai Playwright (TypeScript). Setiap fitur punya satu file spec. Tes yang mengubah akun membersihkan datanya sendiri: playlist tes dihapus dan like dibatalkan. Elemen dicari lewat role dan teks yang terlihat oleh pengguna, bukan class CSS yang bisa berubah sewaktu-waktu.</p>
+
+        <h3 id="tp-lingkungan">Lingkungan</h3>
+        <table class="grid-table">
+          <tr><th>Komponen</th><th>Nilai</th></tr>
+          <tr><td>Aplikasi</td><td>music.youtube.com, region Indonesia</td></tr>
+          <tr><td>Browser</td><td>Google Chrome stabil dengan profil khusus tes</td></tr>
+          <tr><td>Akun</td><td>Akun Google khusus pengujian, bukan akun pribadi</td></tr>
+          <tr><td>Tools</td><td>Node.js 22, Playwright, reporter HTML ini</td></tr>
+          <tr><td>Sistem operasi</td><td>Linux</td></tr>
+        </table>
+
+        <h3 id="tp-kriteria">Kriteria masuk &amp; keluar</h3>
+        <p><strong>Masuk:</strong> sesi login tersimpan dan masih berlaku, koneksi internet stabil, serta akun tes tidak punya playlist bernama "Autotest".</p>
+        <p><strong>Keluar:</strong> semua 20 test case sudah dijalankan, setiap kegagalan tercatat dengan screenshot dan langkah reproduksi, dan data tes sudah dibersihkan dari akun.</p>
+
+        <h3 id="tp-risiko">Risiko</h3>
+        <table class="grid-table">
+          <tr><th>Risiko</th><th>Dampak</th><th>Mitigasi</th></tr>
+          <tr><td>Sesi login kedaluwarsa</td><td><span class="lvl hi">Tinggi</span></td><td>Cek sesi sebelum run. Jika gagal, jalankan <code>npm run login</code> lagi.</td></tr>
+          <tr><td>Iklan muncul sebelum lagu diputar</td><td><span class="lvl md">Sedang</span></td><td>Tunggu tombol Skip lalu lewati iklan, dengan batas waktu 30 detik.</td></tr>
+          <tr><td>Tampilan YouTube Music berubah</td><td><span class="lvl md">Sedang</span></td><td>Pakai selector berbasis role dan teks, dan kumpulkan di satu file page object.</td></tr>
+          <tr><td>Hasil chart dan rekomendasi berubah setiap hari</td><td><span class="lvl">Rendah</span></td><td>Periksa struktur halaman dan jumlah item, bukan judul lagu tertentu.</td></tr>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>Mockup laporan. Angka dan hasil di halaman ini masih contoh dan akan diganti hasil run sungguhan.</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script>
+const FEATURES = [
+  { key: "SRC", name: "Search", desc: "Mencari lagu dan artis, saran pencarian, filter hasil" },
+  { key: "PLY", name: "Playback", desc: "Memutar lagu dan mengontrol pemutar" },
+  { key: "EXP", name: "Explore", desc: "New releases, Charts, Moods & genres" },
+  { key: "LIB", name: "Like & Library", desc: "Menyukai lagu dan melihatnya di Library" },
+  { key: "PLS", name: "Playlist", desc: "Membuat dan mengelola playlist sendiri" },
+];
+
+const T = (id, f, title, status, sec, steps, expected, actual) => ({ id, f, title, status, sec, steps, expected, actual });
+const TESTS = [
+  T("TC-SRC-01","SRC","Cari lagu dengan judul yang valid","pass",6.8,
+    ["Buka music.youtube.com","Klik kolom Search","Ketik \"Bohemian Rhapsody\" lalu tekan Enter"],
+    "Hasil pencarian menampilkan lagu berjudul \"Bohemian Rhapsody\" di bagian Top result atau Songs.",
+    "Lagu muncul sebagai Top result."),
+  T("TC-SRC-02","SRC","Saran pencarian muncul saat mengetik","pass",4.1,
+    ["Klik kolom Search","Ketik \"tulus\" tanpa menekan Enter"],
+    "Daftar saran pencarian muncul dan berisi kata \"tulus\".",
+    "Muncul 7 saran pencarian."),
+  T("TC-SRC-03","SRC","Filter hasil ke Songs","pass",7.3,
+    ["Cari \"Tulus\"","Klik filter Songs"],
+    "Semua hasil yang tampil berjenis lagu, dan chip Songs dalam keadaan aktif.",
+    "Hasil hanya berisi lagu."),
+  T("TC-SRC-04","SRC","Pencarian tanpa hasil","pass",5.2,
+    ["Cari \"zxqv9981kkpl\""],
+    "Halaman menampilkan pesan bahwa tidak ada hasil.",
+    "Pesan \"No results found\" tampil."),
+  T("TC-PLY-01","PLY","Putar lagu dari hasil pencarian","pass",12.4,
+    ["Cari \"Bohemian Rhapsody\"","Klik lagu pertama di hasil"],
+    "Player bar muncul dengan judul lagu yang benar dan waktu putar bertambah.",
+    "Lagu diputar, waktu berjalan dari 0:00."),
+  T("TC-PLY-02","PLY","Pause lalu lanjutkan pemutaran","pass",8.9,
+    ["Putar sebuah lagu","Klik Pause, tunggu 3 detik","Klik Play"],
+    "Waktu putar berhenti saat dijeda, lalu berjalan lagi setelah Play ditekan.",
+    "Waktu berhenti di 0:07 lalu lanjut."),
+  T("TC-PLY-03","PLY","Pindah ke lagu berikutnya","pass",9.6,
+    ["Putar album atau playlist","Klik Next"],
+    "Judul di player bar berganti ke lagu berikutnya di antrean.",
+    "Lagu berganti sesuai urutan antrean."),
+  T("TC-PLY-04","PLY","Kembali ke lagu sebelumnya","pass",10.2,
+    ["Putar lagu kedua di antrean","Klik Previous dua kali"],
+    "Player kembali ke lagu pertama di antrean.",
+    "Kembali ke lagu pertama."),
+  T("TC-PLY-05","PLY","Geser posisi lagu dengan progress bar","pass",7.7,
+    ["Putar sebuah lagu","Klik progress bar di sekitar posisi 50%"],
+    "Waktu putar melompat ke sekitar separuh durasi lagu.",
+    "Waktu melompat ke 2:58 dari 5:55."),
+  T("TC-EXP-01","EXP","New releases tampil di Explore","pass",5.5,
+    ["Klik menu Explore"],
+    "Bagian New releases muncul dan berisi minimal 1 album atau single.",
+    "Muncul 12 rilisan baru."),
+  T("TC-EXP-02","EXP","Charts menampilkan lagu teratas","pass",8.1,
+    ["Buka Explore","Klik Charts"],
+    "Daftar Top songs tampil dengan peringkat berurutan mulai dari 1.",
+    "Daftar Top songs Indonesia tampil."),
+  T("TC-EXP-03","EXP","Buka kategori Moods & genres","pass",6.4,
+    ["Buka Explore","Klik Moods & genres","Pilih kategori \"Chill\""],
+    "Halaman kategori terbuka dan berisi playlist.",
+    "Halaman Chill berisi 18 playlist."),
+  T("TC-LIB-01","LIB","Like lagu dari player bar","pass",7.0,
+    ["Putar sebuah lagu","Klik ikon Like di player bar"],
+    "Ikon Like berubah aktif dan status tombolnya menjadi tertekan.",
+    "Ikon Like aktif."),
+  T("TC-LIB-02","LIB","Lagu yang di-like muncul di Liked music","fail",14.3,
+    ["Like lagu \"Bohemian Rhapsody\"","Buka Library lalu Liked music"],
+    "Lagu \"Bohemian Rhapsody\" ada di urutan teratas daftar Liked music.",
+    "Lagu tidak muncul dalam 10 detik. Daftar masih menampilkan isi lama. Kemungkinan cache halaman Library belum diperbarui."),
+  T("TC-LIB-03","LIB","Unlike lagu lalu hilang dari Liked music","skip",0.0,
+    ["Buka Liked music","Klik Unlike pada lagu teratas"],
+    "Lagu hilang dari daftar Liked music.",
+    "Dilewati karena TC-LIB-02 gagal, sehingga syarat awalnya tidak terpenuhi."),
+  T("TC-LIB-04","LIB","Library menampilkan playlist pengguna","pass",5.8,
+    ["Klik menu Library","Pilih tab Playlists"],
+    "Daftar playlist milik akun tes tampil.",
+    "Tampil 3 playlist."),
+  T("TC-PLS-01","PLS","Buat playlist baru","pass",9.1,
+    ["Buka Library","Klik New playlist","Isi nama \"Autotest\" lalu klik Create"],
+    "Playlist \"Autotest\" dibuat dan halamannya terbuka.",
+    "Playlist dibuat."),
+  T("TC-PLS-02","PLS","Tambah lagu ke playlist","pass",11.5,
+    ["Cari sebuah lagu","Buka menu lagu dan pilih Save to playlist","Pilih \"Autotest\""],
+    "Lagu muncul di dalam playlist \"Autotest\".",
+    "Playlist berisi 1 lagu."),
+  T("TC-PLS-03","PLS","Ganti nama playlist","pass",8.4,
+    ["Buka playlist \"Autotest\"","Klik Edit playlist","Ubah nama menjadi \"Autotest Renamed\" lalu simpan"],
+    "Judul playlist berubah menjadi \"Autotest Renamed\".",
+    "Judul berubah."),
+  T("TC-PLS-04","PLS","Hapus playlist","pass",7.9,
+    ["Buka playlist \"Autotest Renamed\"","Klik Delete playlist lalu konfirmasi"],
+    "Playlist hilang dari Library.",
+    "Playlist terhapus dari Library."),
+];
+
+const color = s => s === "pass" ? "var(--pass)" : s === "fail" ? "var(--fail)" : "var(--skip)";
+const label = s => ({ pass: "Lulus", fail: "Gagal", skip: "Dilewati" })[s];
+const fmt = sec => sec === 0 ? "0 d" : sec.toFixed(1).replace(".", ",") + " d";
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;" })[c]);
+
+/* Waveform */
+const wave = document.getElementById("wave");
+const maxSec = Math.max(...TESTS.map(t => t.sec));
+let idx = 0;
+FEATURES.forEach(f => {
+  const ts = TESTS.filter(t => t.f === f.key);
+  const g = document.createElement("div");
+  g.className = "wave-group"; g.style.setProperty("--n", ts.length);
+  const bars = ts.map(t => {
+    const h = t.status === "skip" ? 14 : Math.max(16, Math.sqrt(t.sec / maxSec) * 100);
+    return `<button class="bar ${t.status}" style="--h:${h}%;--c:${color(t.status)};--i:${idx++}"
+      data-id="${t.id}" aria-label="${t.id} ${esc(t.title)}, ${label(t.status)}, ${fmt(t.sec)}"></button>`;
+  }).join("");
+  const pass = ts.filter(t => t.status === "pass").length;
+  g.innerHTML = `<div class="bars">${bars}</div>
+    <div class="wave-label">${f.name}<small>${pass} dari ${ts.length} lulus</small></div>`;
+  wave.appendChild(g);
+});
+
+const tip = document.getElementById("tip");
+wave.addEventListener("pointermove", e => {
+  const b = e.target.closest(".bar");
+  if (!b) { tip.style.opacity = 0; return; }
+  const t = TESTS.find(x => x.id === b.dataset.id);
+  tip.innerHTML = `<b>${t.id}, ${label(t.status)}</b>${esc(t.title)}<br>${fmt(t.sec)}`;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + "px";
+  tip.style.top = (e.clientY + 14) + "px";
+  tip.style.opacity = 1;
+});
+wave.addEventListener("pointerleave", () => tip.style.opacity = 0);
+wave.addEventListener("click", e => {
+  const b = e.target.closest(".bar"); if (!b) return;
+  setFilter("all"); document.getElementById("featSel").value = ""; applyFilter();
+  openRow(b.dataset.id, true);
+});
+
+/* Feature list */
+const fl = document.getElementById("features");
+FEATURES.forEach(f => {
+  const ts = TESTS.filter(t => t.f === f.key);
+  const pass = ts.filter(t => t.status === "pass").length;
+  const sec = ts.reduce((a, t) => a + t.sec, 0);
+  const li = document.createElement("li");
+  li.innerHTML = `<div><h3>${f.name}</h3><p>${f.desc}</p></div>
+    <div class="mini" aria-hidden="true">${ts.map(t => `<i style="--c:${color(t.status)}"></i>`).join("")}</div>
+    <div class="score ${pass < ts.length ? "bad" : ""}">${pass}/${ts.length} lulus</div>
+    <div class="dur">${fmt(sec)}</div>`;
+  fl.appendChild(li);
+  document.getElementById("featSel").insertAdjacentHTML("beforeend", `<option value="${f.key}">${f.name}</option>`);
+});
+
+/* Test case table */
+const body = document.getElementById("tcBody");
+const chevron = `<svg class="chev" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M5 8l5 5 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+TESTS.forEach(t => {
+  const fname = FEATURES.find(f => f.key === t.f).name;
+  const shot = t.status === "fail" ? `
+    <div>
+      <h4>Screenshot saat gagal</h4>
+      <figure class="shot" style="margin:0">
+        <div class="fake-ui"><i style="width:40%"></i><i style="width:70%"></i><i class="hl" style="width:85%"></i><i style="width:60%"></i><i style="width:75%"></i></div>
+        <figcaption>${t.id}.png, halaman Liked music</figcaption>
+      </figure>
+      <div class="attach"><a href="#">Buka screenshot</a><a href="#">Buka trace Playwright</a></div>
+    </div>` : "<div></div>";
+  const tr = document.createElement("tr");
+  tr.dataset.status = t.status; tr.dataset.f = t.f; tr.id = "row-" + t.id;
+  tr.innerHTML = `<td>
+    <button class="row-btn" aria-expanded="false" aria-controls="d-${t.id}">
+      <span class="tc-id">${t.id}</span>
+      <span class="tc-title">${esc(t.title)}</span>
+      <span class="tc-feat">${fname}</span>
+      <span class="status ${t.status}">${label(t.status)}</span>
+      <span class="tc-time">${fmt(t.sec)}</span>
+      ${chevron}
+    </button>
+    <div class="detail" id="d-${t.id}">
+      <div>
+        <h4>Langkah</h4><ol>${t.steps.map(s => `<li>${esc(s)}</li>`).join("")}</ol>
+        <h4>Hasil yang diharapkan</h4><p>${esc(t.expected)}</p>
+        <h4>Hasil sebenarnya</h4><p class="actual ${t.status}">${esc(t.actual)}</p>
+      </div>${shot}
+    </div></td>`;
+  body.appendChild(tr);
+});
+
+function openRow(id, scroll) {
+  const tr = document.getElementById("row-" + id);
+  const btn = tr.querySelector(".row-btn"), d = tr.querySelector(".detail");
+  btn.setAttribute("aria-expanded", "true"); d.classList.add("open");
+  if (scroll) tr.scrollIntoView({ block: "start" });
+  if (scroll) btn.focus({ preventScroll: true });
+}
+body.addEventListener("click", e => {
+  const btn = e.target.closest(".row-btn"); if (!btn) return;
+  const open = btn.getAttribute("aria-expanded") === "true";
+  btn.setAttribute("aria-expanded", String(!open));
+  btn.nextElementSibling.classList.toggle("open", !open);
+});
+
+/* Filters */
+let fStatus = "all";
+function setFilter(v) {
+  fStatus = v;
+  document.querySelectorAll(".chip").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.f === v)));
+}
+function applyFilter() {
+  const feat = document.getElementById("featSel").value;
+  body.querySelectorAll("tr").forEach(tr => {
+    const ok = (fStatus === "all" || tr.dataset.status === fStatus) && (!feat || tr.dataset.f === feat);
+    tr.hidden = !ok;
+  });
+}
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { setFilter(c.dataset.f); applyFilter(); }));
+document.getElementById("featSel").addEventListener("change", applyFilter);
+
+/* Failed test open by default so the problem is visible */
+openRow("TC-LIB-02", false);
+</script>
+</body>
+</html>

@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Panel Kontrol YT Music Autotest (mockup)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F3F5F8;
+    --surface: #FFFFFF;
+    --ink: #1A1D23;
+    --ink-2: #4B5260;
+    --ink-3: #7A8291;
+    --rule: #DDE1E8;
+    --pass: #1E7A4C;
+    --pass-soft: #E3F2EA;
+    --fail: #C0352B;
+    --fail-soft: #FBE7E5;
+    --skip: #9097A3;
+    --skip-soft: #ECEEF2;
+    --run: #2346C4;
+    --run-soft: #E6EBFA;
+    --warn: #A15C00;
+    --warn-soft: #FBF0DE;
+    --radius: 6px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Schibsted Grotesk", system-ui, sans-serif; font-size: 15px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    display: grid; grid-template-rows: auto auto 1fr;
+  }
+  button { font: inherit; }
+  :focus-visible { outline: 2px solid var(--run); outline-offset: 2px; }
+  .num {  }
+
+  /* Mockup state switcher (not part of the product) */
+  .mockbar {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 8px 20px; background: #E7EAF0; font-size: 13px; color: var(--ink-2);
+    border-bottom: 1px solid var(--rule);
+  }
+  .mockbar button {
+    border: 1px solid transparent; background: transparent; color: var(--ink-2);
+    padding: 3px 10px; border-radius: 999px; cursor: pointer; font-size: 13px;
+  }
+  .mockbar button[aria-pressed="true"] { background: var(--surface); border-color: var(--rule); color: var(--ink); font-weight: 600; }
+
+  /* Top bar */
+  .topbar {
+    display: flex; align-items: center; gap: 16px; padding: 0 20px; height: 60px;
+    background: var(--surface); border-bottom: 1px solid var(--rule);
+  }
+  .brand { white-space: nowrap; font-weight: 800; font-size: 17px; letter-spacing: -0.01em; }
+  .session { margin-left: auto; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .session-state { display: flex; align-items: center; gap: 8px; color: var(--ink-2); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--pass); flex: none; }
+  .session[data-ok="false"] .dot { background: var(--warn); }
+  .btn {
+    border: 1px solid var(--rule); background: var(--surface); color: var(--ink);
+    padding: 7px 14px; border-radius: var(--radius); cursor: pointer; font-weight: 600; font-size: 14px;
+  }
+  .btn:hover { background: #F7F8FA; }
+  .btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .btn.primary:hover { background: #333842; }
+  .btn.danger { color: var(--fail); border-color: #E9B9B4; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+
+  /* Layout */
+  .app { display: grid; grid-template-columns: 300px minmax(0, 1fr); min-height: 0; }
+  aside {
+    background: var(--surface); border-right: 1px solid var(--rule);
+    padding: 20px; display: flex; flex-direction: column; gap: 24px; overflow-y: auto;
+  }
+  aside h2 { font-size: 14px; font-weight: 700; margin: 0 0 8px; }
+  .feat-list { list-style: none; margin: 0; padding: 0; }
+  .feat-list li { border-bottom: 1px solid var(--rule); }
+  .feat-list li:last-child { border-bottom: 0; }
+  .feat {
+    display: grid; grid-template-columns: 18px minmax(0,1fr) auto; gap: 10px; align-items: start;
+    padding: 10px 0; cursor: pointer;
+  }
+  .feat input { margin: 3px 0 0; width: 16px; height: 16px; accent-color: var(--ink); }
+  .feat b { font-weight: 600; display: block; }
+  .feat small { color: var(--ink-3); font-size: 13px; display: block; }
+  .feat .count { font-size: 13px; color: var(--ink-3); padding-top: 2px; }
+  .feat.locked { cursor: not-allowed; }
+  .feat.locked b { color: var(--ink-3); }
+  .needs-login { color: var(--warn) !important; }
+  .select-all { background: none; border: 0; color: var(--run); padding: 0; cursor: pointer; font-size: 13px; font-weight: 500; }
+  .row-head { display: flex; justify-content: space-between; align-items: baseline; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--rule); border-radius: var(--radius); padding: 3px; gap: 3px; background: var(--bg); }
+  .seg button { border: 0; background: transparent; padding: 7px 8px; border-radius: 4px; cursor: pointer; font-size: 14px; color: var(--ink-2); }
+  .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0 0 1px var(--rule); }
+  .hint { font-size: 13px; color: var(--ink-3); margin: 8px 0 0; }
+
+  .toggle { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; cursor: pointer; }
+  .toggle input { margin: 3px 0 0; accent-color: var(--ink); width: 16px; height: 16px; }
+
+  .run-box { margin-top: auto; padding-top: 8px; }
+  .run-btn {
+    width: 100%; padding: 13px 16px; font-size: 16px; font-weight: 700; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .run-box .hint { text-align: center; }
+
+  /* Main */
+  .main { padding: 24px 28px 40px; overflow-y: auto; min-width: 0; }
+  .status-line { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .status-line h1 { font-size: clamp(26px, 3vw, 36px); margin: 0; letter-spacing: -0.02em; line-height: 1.1; font-weight: 800; }
+  .status-line p { margin: 4px 0 0; color: var(--ink-2); }
+  .status-actions { display: flex; gap: 8px; }
+
+  /* Live waveform */
+  .strip { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 20px 22px 14px; }
+  .wave { display: flex; gap: 18px; align-items: flex-start; }
+  .wave-group { flex: var(--n) 1 0; min-width: 0; }
+  .wave-group.off { opacity: .35; }
+  .bars { display: flex; gap: 4px; align-items: flex-end; height: 96px; border-bottom: 2px solid var(--ink); }
+  .bar {
+    flex: 1; min-width: 5px; border-radius: 3px 3px 0 0; height: 100%;
+    background: transparent; border: 1.5px dashed #C9CED7; border-bottom: 0;
+    transition: height .35s cubic-bezier(.2,.8,.2,1), background-color .2s;
+  }
+  .bar.pass { background: var(--pass); border: 0; }
+  .bar.fail { background: var(--fail); border: 0; }
+  .bar.skip { background: repeating-linear-gradient(135deg, var(--skip) 0 3px, #C3C8D0 3px 6px); border: 0; }
+  .bar.running { background: var(--run-soft); border: 1.5px solid var(--run); border-bottom: 0; animation: pulse 1s ease-in-out infinite alternate; }
+  @keyframes pulse { from { background: var(--run-soft); } to { background: #C9D4F5; } }
+  .wave-label { margin-top: 8px; font-size: 13px; font-weight: 600; line-height: 1.3; }
+  .wave-label small { display: block; font-weight: 400; color: var(--ink-3);  }
+
+  .progress { height: 4px; background: var(--rule); border-radius: 2px; margin-top: 14px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .3s; }
+
+  /* Two columns */
+  .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; margin-top: 20px; }
+  .panel { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; display: flex; flex-direction: column; min-height: 380px; min-width: 0; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--rule); }
+  .panel-head h2 { font-size: 15px; margin: 0; }
+  .tabs { display: flex; gap: 2px; }
+  .tabs button { border: 0; background: none; padding: 5px 10px; border-radius: var(--radius); cursor: pointer; font-size: 14px; color: var(--ink-2); }
+  .tabs button[aria-selected="true"] { background: var(--bg); color: var(--ink); font-weight: 600; }
+
+  .results { list-style: none; margin: 0; padding: 0; overflow-y: auto; max-height: 420px; }
+  .results li {
+    display: grid; grid-template-columns: 20px 86px minmax(0,1fr) auto; gap: 10px; align-items: center;
+    padding: 9px 16px; border-bottom: 1px solid #EEF0F4; font-size: 14px;
+  }
+  .results li.fresh { animation: flash 1.2s ease-out; }
+  @keyframes flash { from { background: #F0F3FC; } to { background: transparent; } }
+  .results .id { color: var(--ink-2); font-weight: 600;  font-size: 13px; }
+  .results .t { color: var(--ink-3);  font-size: 13px; }
+  .results .err { grid-column: 3 / -1; color: var(--fail); font-size: 13px; margin-top: -4px; }
+  .ico { width: 18px; height: 18px; }
+  .ico.pass { color: var(--pass); } .ico.fail { color: var(--fail); } .ico.skip { color: var(--skip); } .ico.running { color: var(--run); animation: spin 1s linear infinite; } .ico.queued { color: #C2C7D0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .results li.queued .name { color: var(--ink-3); }
+  .empty { padding: 40px 24px; color: var(--ink-3); text-align: center; margin: auto; max-width: 36ch; }
+
+  .log {
+    margin: 0; padding: 12px 16px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12.5px; line-height: 1.65;
+    background: #1D2027; color: #C9CED7; flex: 1; overflow-y: auto; max-height: 420px; border-radius: 0 0 10px 10px; white-space: pre-wrap;
+  }
+  .log .ts { color: #6E7685; }
+  .log .ok { color: #7FD1A4; } .log .bad { color: #F29A92; } .log .info { color: #9DB2F5; }
+
+  .browser { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .chrome { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; flex: 1; display: flex; flex-direction: column; background: #22252C; min-height: 280px; }
+  .chrome-bar { background: #2D3038; padding: 8px 10px; display: flex; gap: 8px; align-items: center; }
+  .chrome-bar i { width: 9px; height: 9px; border-radius: 50%; background: #4A4F5A; }
+  .url { flex: 1; background: #1D2027; color: #AEB4BF; font-size: 12px; padding: 4px 10px; border-radius: 999px; font-family: "JetBrains Mono", monospace; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .page { flex: 1; padding: 16px; display: grid; gap: 10px; align-content: start; }
+  .page .sk { height: 10px; border-radius: 3px; background: #343844; }
+  .page .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 6px; }
+  .page .tiles span { aspect-ratio: 1; border-radius: 4px; background: #2F333D; }
+  .page .target { outline: 2px solid var(--run); outline-offset: 3px; background: #3E4452; }
+  .player { margin-top: auto; height: 40px; background: #2D3038; display: flex; align-items: center; gap: 10px; padding: 0 12px; }
+  .player span { height: 8px; border-radius: 3px; background: #454A56; }
+  .browser .caption { font-size: 13px; color: var(--ink-3); margin: 0; }
+
+  /* History */
+  .history { margin-top: 20px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; }
+  .history table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .history th { text-align: left; font-weight: 600; font-size: 13px; color: var(--ink-3); padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+  .history td { padding: 10px 16px; border-bottom: 1px solid #EEF0F4;  }
+  .history tr:last-child td { border-bottom: 0; }
+  .history a { color: var(--run); font-weight: 500; }
+  .mini { display: flex; gap: 2px; height: 8px; width: 120px; }
+  .mini i { flex: 1; border-radius: 1px; background: var(--c); }
+
+  /* Login dialog */
+  dialog {
+    border: 1px solid var(--rule); border-radius: 12px; padding: 0; width: min(460px, 92vw);
+    box-shadow: 0 20px 50px rgba(20,25,40,.18); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(26,29,35,.35); }
+  .dlg { padding: 24px; }
+  .dlg h2 { margin: 0 0 6px; font-size: 20px; }
+  .dlg p { color: var(--ink-2); margin: 0 0 16px; }
+  .dlg ol { margin: 0 0 20px; padding-left: 20px; }
+  .dlg ol li { margin-bottom: 6px; }
+  .dlg .waiting { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--run-soft); border-radius: 8px; font-size: 14px; color: #1C3696; margin-bottom: 20px; }
+  .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  @media (max-width: 1080px) {
+    .cols { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .app { grid-template-columns: 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--rule); }
+    .session-state span.long, #sessText { display: none; }
+    .results li { grid-template-columns: 20px minmax(0,1fr) auto; grid-template-areas: "ico id t" ". name name" ". err err"; row-gap: 0; }
+    .results li > svg { grid-area: ico; } .results .id { grid-area: id; } .results .name { grid-area: name; } .results .t { grid-area: t; } .results .err { grid-area: err; margin-top: 2px; }
+    .main { padding: 20px 16px 32px; }
+    .wave { gap: 8px; }
+    .wave-group { flex: 1 1 0; }
+    .bars { gap: 2px; }
+    .wave-label { font-size: 12px; }
+    .history .mini, .history th:nth-child(3), .history td:nth-child(3) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="mockbar" role="group" aria-label="Keadaan mockup">
+  <span>Mockup, lihat keadaan:</span>
+  <button data-state="nologin">Belum login</button>
+  <button data-state="ready">Siap</button>
+  <button data-state="running" aria-pressed="true">Sedang berjalan</button>
+  <button data-state="done">Selesai</button>
+</div>
+
+<header class="topbar">
+  <div class="brand">YT Music Autotest</div>
+  <div class="session" id="session" data-ok="true">
+    <div class="session-state"><span class="dot"></span><span id="sessText">Sesi login aktif</span></div>
+    <button class="btn" id="loginBtn">Login ulang</button>
+  </div>
+</header>
+
+<div class="app">
+  <aside>
+    <section>
+      <div class="row-head"><h2>Fitur yang diuji</h2><button class="select-all" id="selAll">Pilih semua</button></div>
+      <ul class="feat-list" id="featList"></ul>
+    </section>
+
+    <section>
+      <h2>Tampilan browser</h2>
+      <div class="seg" role="group" aria-label="Tampilan browser">
+        <button aria-pressed="true" data-mode="headed">Tampilkan</button>
+        <button aria-pressed="false" data-mode="headless">Sembunyikan</button>
+      </div>
+      <p class="hint" id="modeHint">Jendela Chrome terbuka dan Anda bisa melihat setiap langkah tes.</p>
+    </section>
+
+    <section>
+      <h2>Opsi</h2>
+      <label class="toggle"><input type="checkbox" checked> <span>Simpan screenshot dan trace saat tes gagal</span></label>
+      <label class="toggle" style="margin-top:10px"><input type="checkbox"> <span>Berhenti di tes gagal pertama</span></label>
+    </section>
+
+    <div class="run-box">
+      <button class="btn primary run-btn" id="runBtn"></button>
+      <p class="hint" id="runHint"></p>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="status-line">
+      <div>
+        <h1 id="headline"></h1>
+        <p id="subline"></p>
+      </div>
+      <div class="status-actions" id="statusActions"></div>
+    </div>
+
+    <div class="strip">
+      <div class="wave" id="wave"></div>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+    </div>
+
+    <div class="cols">
+      <section class="panel">
+        <div class="panel-head"><h2>Hasil tes</h2><span class="t num" id="resCount" style="font-size:13px;color:var(--ink-3)"></span></div>
+        <ul class="results" id="results"></ul>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="tabs" role="tablist">
+            <button role="tab" aria-selected="true" data-tab="browser">Browser</button>
+            <button role="tab" aria-selected="false" data-tab="log">Log</button>
+          </div>
+          <span style="font-size:13px;color:var(--ink-3)" id="tabNote">Gambar diperbarui tiap langkah</span>
+        </div>
+        <div class="browser" id="tab-browser">
+          <div class="chrome">
+            <div class="chrome-bar"><i></i><i></i><i></i><div class="url" id="url">music.youtube.com</div></div>
+            <div class="page" id="page"></div>
+            <div class="player"><span style="width:28px;height:28px;border-radius:4px"></span><span style="width:30%"></span><span style="width:20%;margin-left:auto"></span></div>
+          </div>
+          <p class="caption" id="caption">Belum ada tes yang berjalan.</p>
+        </div>
+        <pre class="log" id="tab-log" hidden></pre>
+      </section>
+    </div>
+
+    <section class="history">
+      <div class="panel-head"><h2>Riwayat run</h2></div>
+      <table>
+        <thead><tr><th>Run</th><th>Waktu</th><th>Hasil</th><th>Lulus</th><th>Durasi</th><th></th></tr></thead>
+        <tbody id="history"></tbody>
+      </table>
+    </section>
+  </main>
+</div>
+
+<dialog id="loginDlg">
+  <div class="dlg">
+    <h2>Login ke YouTube Music</h2>
+    <p>Jendela Chrome sudah terbuka. Login dilakukan manual karena Google memblokir login otomatis.</p>
+    <ol>
+      <li>Masuk dengan akun Google khusus tes.</li>
+      <li>Selesaikan verifikasi 2 langkah jika diminta.</li>
+      <li>Tunggu sampai halaman YouTube Music terbuka.</li>
+    </ol>
+    <div class="waiting"><svg class="ico running" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="2" stroke-dasharray="30 14" stroke-linecap="round"/></svg>Menunggu login selesai di jendela Chrome…</div>
+    <div class="dlg-actions">
+      <button class="btn" id="dlgCancel">Batal</button>
+      <button class="btn primary" id="dlgDone">Saya sudah login</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const FEATURES = [
+  { key: "SRC", name: "Search", desc: "Cari lagu, saran, filter", login: false },
+  { key: "PLY", name: "Playback", desc: "Putar, pause, next, seek", login: false },
+  { key: "EXP", name: "Explore", desc: "Rilisan baru, chart, mood", login: false },
+  { key: "LIB", name: "Like & Library", desc: "Like dan Liked music", login: true },
+  { key: "PLS", name: "Playlist", desc: "Buat, isi, ubah, hapus", login: true },
+];
+const TESTS = [
+  ["TC-SRC-01","SRC","Cari lagu dengan judul yang valid","pass",6.8,"search?q=bohemian+rhapsody"],
+  ["TC-SRC-02","SRC","Saran pencarian muncul saat mengetik","pass",4.1,""],
+  ["TC-SRC-03","SRC","Filter hasil ke Songs","pass",7.3,"search?q=tulus"],
+  ["TC-SRC-04","SRC","Pencarian tanpa hasil","pass",5.2,"search?q=zxqv9981kkpl"],
+  ["TC-PLY-01","PLY","Putar lagu dari hasil pencarian","pass",12.4,"watch?v=fJ9rUzIMcZQ"],
+  ["TC-PLY-02","PLY","Pause lalu lanjutkan pemutaran","pass",8.9,"watch?v=fJ9rUzIMcZQ"],
+  ["TC-PLY-03","PLY","Pindah ke lagu berikutnya","pass",9.6,"watch?v=fJ9rUzIMcZQ&list=RD"],
+  ["TC-PLY-04","PLY","Kembali ke lagu sebelumnya","pass",10.2,"watch?v=fJ9rUzIMcZQ&list=RD"],
+  ["TC-PLY-05","PLY","Geser posisi lagu dengan progress bar","pass",7.7,"watch?v=fJ9rUzIMcZQ"],
+  ["TC-EXP-01","EXP","New releases tampil di Explore","pass",5.5,"explore"],
+  ["TC-EXP-02","EXP","Charts menampilkan lagu teratas","pass",8.1,"charts"],
+  ["TC-EXP-03","EXP","Buka kategori Moods & genres","pass",6.4,"moods_and_genres"],
+  ["TC-LIB-01","LIB","Like lagu dari player bar","pass",7.0,"watch?v=fJ9rUzIMcZQ"],
+  ["TC-LIB-02","LIB","Lagu yang di-like muncul di Liked music","fail",14.3,"playlist?list=LM"],
+  ["TC-LIB-03","LIB","Unlike lagu lalu hilang dari Liked music","skip",0,"playlist?list=LM"],
+  ["TC-LIB-04","LIB","Library menampilkan playlist pengguna","pass",5.8,"library/playlists"],
+  ["TC-PLS-01","PLS","Buat playlist baru","pass",9.1,"library/playlists"],
+  ["TC-PLS-02","PLS","Tambah lagu ke playlist","pass",11.5,"search?q=tulus"],
+  ["TC-PLS-03","PLS","Ganti nama playlist","pass",8.4,"playlist?list=PLautotest"],
+  ["TC-PLS-04","PLS","Hapus playlist","pass",7.9,"playlist?list=PLautotest"],
+].map(([id,f,title,status,sec,path]) => ({ id, f, title, status, sec, path }));
+const ERR = {
+  "TC-LIB-02": "Lagu tidak muncul di Liked music setelah 10 detik",
+  "TC-LIB-03": "Dilewati karena TC-LIB-02 gagal",
+};
+const HISTORY = [
+  { n: 6, when: "16 Des, 20.11", res: ["pass"], pass: "20/20", dur: "3 m 12 d" },
+  { n: 5, when: "16 Des, 19.40", res: ["fail2"], pass: "17/20", dur: "3 m 58 d" },
+  { n: 4, when: "15 Des, 15.02", res: ["sub"], pass: "12/12", dur: "1 m 34 d" },
+];
+
+const $ = id => document.getElementById(id);
+const fmt = s => s.toFixed(1).replace(".", ",") + " d";
+const fmtClock = s => `${Math.floor(s/60)} m ${String(Math.round(s%60)).padStart(2,"0")} d`;
+const label = { pass: "Lulus", fail: "Gagal", skip: "Dilewati" };
+const ICON = {
+  pass: `<svg class="ico pass" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" fill="currentColor"/><path d="M6.5 10.2l2.3 2.3 4.7-4.9" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  fail: `<svg class="ico fail" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="8" fill="currentColor"/><path d="M7.2 7.2l5.6 5.6M12.8 7.2l-5.6 5.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  skip: `<svg class="ico skip" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 10h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+  running: `<svg class="ico running" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" stroke-width="2" stroke-dasharray="30 14" stroke-linecap="round"/></svg>`,
+  queued: `<svg class="ico queued" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 2.5"/></svg>`,
+};
+
+let state = "running";
+let loggedIn = true;
+let selected = new Set(FEATURES.map(f => f.key));
+let results = {};       // id -> status
+let current = null;
+let elapsed = 0;
+let timer = null;
+let headed = true;
+
+/* Sidebar */
+function renderFeatures() {
+  $("featList").innerHTML = FEATURES.map(f => {
+    const n = TESTS.filter(t => t.f === f.key).length;
+    const locked = f.login && !loggedIn;
+    const busy = state === "running";
+    return `<li><label class="feat ${locked ? "locked" : ""}">
+      <input type="checkbox" data-k="${f.key}" ${selected.has(f.key) && !locked ? "checked" : ""} ${locked || busy ? "disabled" : ""}>
+      <span><b>${f.name}</b><small class="${locked ? "needs-login" : ""}">${locked ? "Perlu login dulu" : f.desc}</small></span>
+      <span class="count num">${n} tes</span></label></li>`;
+  }).join("");
+}
+$("featList").addEventListener("change", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  e.target.checked ? selected.add(k) : selected.delete(k);
+  render();
+});
+$("selAll").addEventListener("click", () => { FEATURES.forEach(f => selected.add(f.key)); render(); });
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => {
+  headed = b.dataset.mode === "headed";
+  document.querySelectorAll(".seg button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  $("modeHint").textContent = headed
+    ? "Jendela Chrome terbuka dan Anda bisa melihat setiap langkah tes."
+    : "Tes berjalan di latar belakang. Lebih cepat, tapi iklan kadang lebih sering muncul.";
+}));
+
+const activeTests = () => TESTS.filter(t => selected.has(t.f) && (loggedIn || !FEATURES.find(f => f.key === t.f).login));
+
+/* Waveform */
+const maxSec = Math.max(...TESTS.map(t => t.sec));
+function renderWave() {
+  $("wave").innerHTML = FEATURES.map(f => {
+    const ts = TESTS.filter(t => t.f === f.key);
+    const on = activeTests().some(t => t.f === f.key);
+    const done = ts.filter(t => results[t.id]);
+    const pass = done.filter(t => results[t.id] === "pass").length;
+    const bars = ts.map(t => {
+      const st = results[t.id] || (current === t.id ? "running" : "");
+      const h = st === "skip" ? 14 : st && st !== "running" ? Math.max(16, Math.sqrt(t.sec / maxSec) * 100) : 100;
+      return `<div class="bar ${st}" style="height:${h}%" title="${t.id} ${t.title}"></div>`;
+    }).join("");
+    const sub = !on ? "Tidak dipilih" : done.length ? `${pass} dari ${ts.length} lulus` : `${ts.length} tes`;
+    return `<div class="wave-group ${on ? "" : "off"}" style="--n:${ts.length}">
+      <div class="bars">${bars}</div><div class="wave-label">${f.name}<small>${sub}</small></div></div>`;
+  }).join("");
+  const act = activeTests();
+  const doneN = act.filter(t => results[t.id]).length;
+  $("prog").style.width = act.length ? (doneN / act.length * 100) + "%" : "0";
+}
+
+/* Results list */
+function renderResults() {
+  const act = activeTests();
+  if (state === "nologin" || state === "ready") {
+    $("results").innerHTML = `<li style="display:block;border:0"><p class="empty">${
+      state === "nologin"
+        ? "Login dulu supaya kelima fitur bisa diuji. Search, Playback, dan Explore tetap bisa dijalankan tanpa login."
+        : `${act.length} tes siap dijalankan. Hasilnya akan muncul di sini satu per satu.`}</p></li>`;
+    $("resCount").textContent = "";
+    return;
+  }
+  const doneList = act.filter(t => results[t.id]);
+  const runningT = act.find(t => t.id === current);
+  const queued = act.filter(t => !results[t.id] && t.id !== current);
+  const view = [...doneList, ...(runningT ? [runningT] : []), ...queued];
+  $("results").innerHTML = view.map(t => {
+    const st = results[t.id] || (t.id === current ? "running" : "queued");
+    const time = results[t.id] && st !== "skip" ? fmt(t.sec) : st === "running" ? "berjalan" : st === "skip" ? "" : "antre";
+    return `<li class="${st} ${t._fresh ? "fresh" : ""}">${ICON[st]}<span class="id">${t.id}</span>
+      <span class="name">${t.title}</span><span class="t">${time}</span>
+      ${ERR[t.id] && results[t.id] ? `<span class="err">${ERR[t.id]}</span>` : ""}</li>`;
+  }).join("");
+  TESTS.forEach(t => t._fresh = false);
+  const runEl = $("results").querySelector("li.running");
+  if (runEl) $("results").scrollTop = runEl.offsetTop - $("results").offsetTop - 120;
+  const n = Object.keys(results).length;
+  $("resCount").textContent = `${n} dari ${act.length} selesai`;
+}
+
+/* Fake browser view */
+function renderBrowser() {
+  const t = TESTS.find(x => x.id === current);
+  const path = t ? t.path : (state === "done" ? "playlist?list=PLautotest" : "");
+  $("url").textContent = "music.youtube.com/" + path;
+  const tgt = t ? (TESTS.indexOf(t) % 4) : -1;
+  $("page").innerHTML = `
+    <div class="sk" style="width:55%;height:14px"></div>
+    <div class="sk ${tgt===0?"target":""}" style="width:80%"></div>
+    <div class="tiles">${[0,1,2,3].map(i => `<span class="${tgt===i+1&&i<2?"target":""}"></span>`).join("")}</div>
+    <div class="sk ${tgt===2?"target":""}" style="width:70%"></div>
+    <div class="sk ${tgt===3?"target":""}" style="width:60%"></div>
+    <div class="sk" style="width:40%"></div>`;
+  $("caption").textContent = t
+    ? `${t.id}: ${t.title}. Kotak biru menandai elemen yang sedang diklik.`
+    : state === "done" ? "Run selesai. Browser ditutup." : "Belum ada tes yang berjalan.";
+  $("tabNote").textContent = headed ? "Jendela Chrome juga terlihat di layar" : "Gambar diperbarui tiap langkah";
+}
+
+/* Log */
+const logLines = [];
+function log(cls, msg) {
+  const s = Math.floor(elapsed);
+  const ts = `14:32:${String(5 + s % 55).padStart(2, "0")}`;
+  logLines.push(`<span class="ts">${ts}</span>  <span class="${cls}">${msg}</span>`);
+  $("tab-log").innerHTML = logLines.join("\n");
+  $("tab-log").scrollTop = 1e6;
+}
+document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  $("tab-browser").hidden = b.dataset.tab !== "browser";
+  $("tab-log").hidden = b.dataset.tab !== "log";
+}));
+
+/* History */
+function renderHistory() {
+  const mk = kind => Array.from({ length: kind === "sub" ? 12 : 20 }, (_, i) =>
+    `<i style="--c:${kind === "fail2" && [5, 13, 18].includes(i) ? "var(--fail)" : "var(--pass)"}"></i>`).join("");
+  const rows = [...HISTORY];
+  if (state === "done") rows.unshift({ n: 7, when: "17 Des, 14.32", res: ["now"], pass: "18/20", dur: "3 m 41 d", now: true });
+  $("history").innerHTML = rows.map(r => `<tr>
+    <td><b>#${r.n}</b></td><td>${r.when}</td>
+    <td><div class="mini">${r.now ? TESTS.map(t => `<i style="--c:${t.status==="pass"?"var(--pass)":t.status==="fail"?"var(--fail)":"var(--skip)"}"></i>`).join("") : mk(r.res[0])}</div></td>
+    <td>${r.pass}</td><td>${r.dur}</td><td><a href="report-mockup.html">Buka laporan</a></td></tr>`).join("");
+}
+
+/* Header, run button */
+function renderChrome() {
+  const act = activeTests();
+  $("session").dataset.ok = String(loggedIn);
+  $("sessText").innerHTML = loggedIn ? `Sesi login aktif <span class="long" style="color:var(--ink-3)">sampai 14 Jan 2027</span>` : "Belum login";
+  $("loginBtn").textContent = loggedIn ? "Login ulang" : "Login ke YouTube Music";
+  $("loginBtn").className = loggedIn ? "btn" : "btn primary";
+  $("loginBtn").disabled = state === "running";
+
+  const rb = $("runBtn");
+  if (state === "running") {
+    rb.className = "btn danger run-btn"; rb.innerHTML = "Hentikan run"; rb.disabled = false;
+    $("runHint").textContent = "Tes yang sedang berjalan diselesaikan dulu, sisanya dibatalkan.";
+  } else {
+    rb.className = "btn primary run-btn";
+    rb.innerHTML = `<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.8v10.4L12 7z" fill="currentColor"/></svg> Jalankan ${act.length} tes`;
+    rb.disabled = act.length === 0;
+    $("runHint").textContent = act.length === 0 ? "Pilih minimal satu fitur." : `Perkiraan durasi sekitar ${Math.max(1, Math.round(act.reduce((a, t) => a + t.sec, 0) / 60 + 1))} menit.`;
+  }
+
+  const n = Object.keys(results).length;
+  const pass = Object.values(results).filter(s => s === "pass").length;
+  const fail = Object.values(results).filter(s => s === "fail").length;
+  const acts = $("statusActions");
+  if (state === "nologin") {
+    $("headline").textContent = "Login dulu untuk menguji semua fitur";
+    $("subline").textContent = "Like & Library dan Playlist butuh akun. Login cukup sekali, sesinya disimpan.";
+    acts.innerHTML = "";
+  } else if (state === "ready") {
+    $("headline").textContent = `Siap menjalankan ${act.length} tes`;
+    $("subline").textContent = "Run terakhir #6 lulus semua, kemarin pukul 20.11.";
+    acts.innerHTML = "";
+  } else if (state === "running") {
+    $("headline").innerHTML = `<span class="num">Menjalankan tes ${Math.min(n + 1, act.length)} dari ${act.length}</span>`;
+    $("subline").innerHTML = `<span class="num">${pass} lulus, ${fail} gagal sejauh ini. Waktu berjalan ${fmtClock(elapsed)}.</span>`;
+    acts.innerHTML = "";
+  } else {
+    $("headline").innerHTML = `<span class="num">${pass} dari ${act.length} tes lulus</span>`;
+    $("subline").textContent = fail ? "1 gagal di Like & Library, 1 dilewati karena bergantung pada tes itu." : "Semua tes lulus.";
+    acts.innerHTML = `<a class="btn primary" href="report-mockup.html" style="text-decoration:none">Buka laporan</a><button class="btn" id="rerunFail">Ulangi yang gagal</button>`;
+  }
+}
+
+function render() { renderFeatures(); renderWave(); renderResults(); renderBrowser(); renderChrome(); renderHistory(); }
+
+/* Simulated run */
+function stopTimer() { clearTimeout(timer); timer = null; }
+function step() {
+  const act = activeTests();
+  const next = act.find(t => !results[t.id] && t.id !== current);
+  if (current) {
+    const t = TESTS.find(x => x.id === current);
+    results[t.id] = t.status; t._fresh = true;
+    log(t.status === "pass" ? "ok" : t.status === "fail" ? "bad" : "ts",
+      `${t.status === "pass" ? "✓" : t.status === "fail" ? "✗" : "–"} ${t.id} ${label[t.status].toLowerCase()}${t.sec ? " (" + fmt(t.sec) + ")" : ""}${ERR[t.id] ? ": " + ERR[t.id] : ""}`);
+    elapsed += t.sec;
+  }
+  if (!next) { current = null; state = "done"; log("info", "Run #7 selesai. Laporan disimpan di reports/run-7/index.html"); setMock(); render(); return; }
+  current = next.id;
+  log("info", `→ ${next.id} ${next.title}`);
+  log("ts", `   buka music.youtube.com/${next.path}`);
+  render();
+  timer = setTimeout(step, next.sec ? 350 + next.sec * 45 : 300);
+}
+function startRun(prefill) {
+  stopTimer(); results = {}; current = null; elapsed = 0; logLines.length = 0;
+  state = "running"; setMock();
+  log("info", `Run #7 dimulai, ${activeTests().length} tes, Chrome ${headed ? "terlihat" : "headless"}`);
+  log("ts", "   memakai sesi login dari profil .auth/chrome-profile");
+  if (prefill) {
+    activeTests().slice(0, prefill).forEach(t => { results[t.id] = t.status; elapsed += t.sec; });
+  }
+  step();
+}
+$("runBtn").addEventListener("click", () => {
+  if (state === "running") { stopTimer(); current = null; state = "ready"; results = {}; setMock(); render(); return; }
+  startRun(0);
+});
+$("statusActions").addEventListener("click", e => { if (e.target.id === "rerunFail") startRun(0); });
+
+/* Login dialog */
+$("loginBtn").addEventListener("click", () => $("loginDlg").showModal());
+$("dlgCancel").addEventListener("click", () => $("loginDlg").close());
+$("dlgDone").addEventListener("click", () => {
+  $("loginDlg").close(); loggedIn = true;
+  if (state === "nologin") { state = "ready"; setMock(); }
+  render();
+});
+
+/* Mockup state switcher */
+function setMock() {
+  document.querySelectorAll(".mockbar button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.state === state)));
+}
+document.querySelectorAll(".mockbar button").forEach(b => b.addEventListener("click", () => {
+  stopTimer(); current = null; results = {}; elapsed = 0; logLines.length = 0; $("tab-log").innerHTML = "";
+  state = b.dataset.state;
+  loggedIn = state !== "nologin";
+  if (state === "running") { startRun(6); return; }
+  if (state === "done") { activeTests().forEach(t => { results[t.id] = t.status; elapsed += t.sec; }); log("info", "Run #7 selesai. Laporan disimpan di reports/run-7/index.html"); }
+  setMock(); render();
+}));
+
+startRun(6);
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+{
+  "name": "ytmusic-autotest",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Automation test 5 fitur utama YouTube Music web, dengan panel kontrol dan laporan",
+  "scripts": {
+    "start": "tsx src/server/server.ts",
+    "login": "tsx scripts/login.ts",
+    "test:e2e": "playwright test",
+    "test:unit": "node --import tsx --test test/unit/*.test.ts",
+    "export:docs": "tsx src/export/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.66.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0"
+  }
+}
